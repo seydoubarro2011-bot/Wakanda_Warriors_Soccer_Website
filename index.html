@@ -103,15 +103,34 @@
             </article>
         </section>
 
-        <section id="administrator">
-            <p>
-                This section represents planned administrative
-                functionality for managing team information.
-                Administrative access and authentication will be
-                implemented in a future development phase.
-            </p>
-            
-        </section>
+        
+<section id="administrator">
+    <h2>Administrator - Manage Players</h2>
+
+    <p>
+        Use this section to add new players and manage
+        existing team members.
+    </p>
+
+    <form id="playerForm">
+        <label for="playerName">Player Name:</label>
+        <input type="text" id="playerName" required>
+
+        <label for="playerNumber">Jersey Number:</label>
+        <input type="number" id="playerNumber" required>
+
+        <label for="playerPosition">Position:</label>
+        <input type="text" id="playerPosition" required>
+
+        <button type="submit">Add Player</button>
+    </form>
+
+    <h3>Manage Existing Players</h3>
+    <div id="adminPlayerList"></div>
+
+    <p id="adminMessage"></p>
+</section>
+
     </main>
     <footer>
         <p>&copy; 2026 Wakanda Warriors Soccer Team. All rights reserved.</p>

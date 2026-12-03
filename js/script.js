@@ -145,5 +145,90 @@ document.addEventListener("DOMContentLoaded", function () {
         .catch(error => {
             console.error("Error loading match results:", error);
         });
+       
+     
+    // Administrator: Add a new player
+    const playerForm = document.getElementById("playerForm");
+    const adminPlayerList = document.getElementById("adminPlayerList");
+    const adminMessage = document.getElementById("adminMessage");
+
+    // Display players in the administrator section
+    function loadAdminPlayers() {
+
+        fetch("/api/players")
+            .then(response => response.json())
+            .then(players => {
+
+                adminPlayerList.innerHTML = "";
+
+                players.forEach(player => {
+
+                    const article = document.createElement("article");
+                    const name = document.createElement("h4");
+                    const details = document.createElement("p");
+
+                    name.textContent = player.name;
+                    details.textContent =
+                        "Jersey: " + player.number +
+                        " | Position: " + player.position;
+
+                    article.appendChild(name);
+                    article.appendChild(details);
+
+                    adminPlayerList.appendChild(article);
+                });
+            })
+            .catch(error => {
+                console.error("Error loading administrator players:", error);
+            });
+    }
+
+    // Load players when the page opens
+    if (playerForm && adminPlayerList) {
+        loadAdminPlayers();
+    }
+
+    // Add a player when the form is submitted
+    if (playerForm) {
+
+        playerForm.addEventListener("submit", function (event) {
+
+            event.preventDefault();
+
+            const newPlayer = {
+                name: document.getElementById("playerName").value,
+                number: Number(document.getElementById("playerNumber").value),
+                position: document.getElementById("playerPosition").value
+            };
+
+            fetch("/api/players", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(newPlayer)
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Unable to add player");
+                    }
+                    return response.json();
+                })
+                .then(player => {
+
+                    adminMessage.textContent =
+                        player.name + " was added successfully.";
+
+                    playerForm.reset();
+
+                    loadAdminPlayers();
+                })
+                .catch(error => {
+                    console.error("Error adding player:", error);
+                    adminMessage.textContent =
+                        "Unable to add player. Please try again.";
+                });
+        });
+    }
 
 });
