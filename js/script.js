@@ -153,10 +153,17 @@ document.addEventListener("DOMContentLoaded", function () {
     const adminMessage = document.getElementById("adminMessage");
 
     // Display players in the administrator section
+  
+    // Display players in the administrator section
     function loadAdminPlayers() {
 
         fetch("/api/players")
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Unable to load players");
+                }
+                return response.json();
+            })
             .then(players => {
 
                 adminPlayerList.innerHTML = "";
@@ -166,22 +173,113 @@ document.addEventListener("DOMContentLoaded", function () {
                     const article = document.createElement("article");
                     const name = document.createElement("h4");
                     const details = document.createElement("p");
+                    const editButton = document.createElement("button");
+                    const deleteButton = document.createElement("button");
 
                     name.textContent = player.name;
+
                     details.textContent =
                         "Jersey: " + player.number +
                         " | Position: " + player.position;
 
+                    editButton.textContent = "Edit";
+                    deleteButton.textContent = "Delete";
+
+                    // Edit player information
+                    editButton.addEventListener("click", function () {
+
+                        const updatedName = prompt("Enter player name:", player.name);
+
+                        if (updatedName === null) return;
+
+                        const updatedNumber = prompt("Enter jersey number:", player.number);
+
+                        if (updatedNumber === null) return;
+
+                        const updatedPosition = prompt("Enter player position:", player.position);
+
+                        if (updatedPosition === null) return;
+
+                        const updatedPlayer = {
+                            name: updatedName.trim(),
+                            number: Number(updatedNumber),
+                            position: updatedPosition.trim()
+                        };
+
+                        if (!updatedPlayer.name ||
+                            !updatedPlayer.position ||
+                            updatedPlayer.number < 1 ||
+                            !Number.isInteger(updatedPlayer.number)) {
+
+                            adminMessage.textContent = "Please enter valid player information.";
+                            return;
+                        }
+
+                        fetch("/api/players/" + player.id, {
+                            method: "PUT",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify(updatedPlayer)
+                        })
+                            .then(response => {
+                                if (!response.ok) {
+                                    throw new Error("Unable to update player");
+                                }
+                                return response.json();
+                            })
+                            .then(() => {
+                                adminMessage.textContent = "Player updated successfully.";
+                                loadAdminPlayers();
+                            })
+                            .catch(error => {
+                                console.error("Error updating player:", error);
+                                adminMessage.textContent = "Unable to update player.";
+                            });
+                    });
+
+                    // Delete player
+                    deleteButton.addEventListener("click", function () {
+
+                        const confirmDelete = confirm(
+                            "Are you sure you want to delete " + player.name + "?"
+                        );
+
+                        if (!confirmDelete) return;
+
+                        fetch("/api/players/" + player.id, {
+                            method: "DELETE"
+                        })
+                            .then(response => {
+                                if (!response.ok) {
+                                    throw new Error("Unable to delete player");
+                                }
+                                return response.json();
+                            })
+                            .then(() => {
+                                adminMessage.textContent = "Player deleted successfully.";
+                                loadAdminPlayers();
+                            })
+                            .catch(error => {
+                                console.error("Error deleting player:", error);
+                                adminMessage.textContent = "Unable to delete player.";
+                            });
+                    });
+
                     article.appendChild(name);
                     article.appendChild(details);
+                    article.appendChild(editButton);
+                    article.appendChild(deleteButton);
 
                     adminPlayerList.appendChild(article);
                 });
             })
             .catch(error => {
                 console.error("Error loading administrator players:", error);
+                adminMessage.textContent = "Unable to load players.";
             });
     }
+
 
     // Load players when the page opens
     if (playerForm && adminPlayerList) {
