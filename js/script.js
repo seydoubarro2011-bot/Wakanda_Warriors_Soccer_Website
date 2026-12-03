@@ -9,59 +9,70 @@ document.addEventListener("DOMContentLoaded", function () {
     const playerList = document.getElementById("playerList");
     const noPlayersMessage = document.getElementById("noPlayers");
 
-    // Get players from the Express API
-    fetch("http://localhost:3000/api/players")
-        .then(response => {
-            if (!response.ok) {
-                throw new Error("Unable to retrieve players");
-            }
-            return response.json();
-        })
-        .then(players => {
+   
+    // Display players from the Express API
+    function loadPublicPlayers() {
 
-            // Display players from the API
-            playerList.innerHTML = "";
+        fetch("/api/players")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Unable to retrieve players");
+                }
+                return response.json();
+            })
+            .then(players => {
 
-            players.forEach(player => {
+                playerList.innerHTML = "";
 
-                const card = document.createElement("article");
-                card.className = "player-card";
+                players.forEach(player => {
 
-                card.innerHTML = `
-                    <h3>${player.name}</h3>
-                    <p>Jersey: ${player.number}</p>
-                    <p>Position: ${player.position}</p>
-                `;
+                    const card = document.createElement("article");
+                    card.className = "player-card";
 
-                playerList.appendChild(card);
+                    const name = document.createElement("h3");
+                    const number = document.createElement("p");
+                    const position = document.createElement("p");
+
+                    name.textContent = player.name;
+                    number.textContent = "Jersey: " + player.number;
+                    position.textContent = "Position: " + player.position;
+
+                    card.appendChild(name);
+                    card.appendChild(number);
+                    card.appendChild(position);
+
+                    playerList.appendChild(card);
+                });
+
+                // Update search results after loading players
+                if (searchInput) {
+                    searchInput.dispatchEvent(new Event("input"));
+                }
+            })
+            .catch(error => {
+                console.error("Error loading players:", error);
+                playerList.textContent =
+                    "Unable to load players. Please try again later.";
             });
-
-            // Enable player search
-            searchPlayers();
-
-        })
-        .catch(error => {
-            console.error("Error:", error);
-            playerList.textContent = "Unable to load players. Please try again later.";
-        });
+    }
 
     // Search players by name or position
-    function searchPlayers() {
-
-        const playerCards = document.querySelectorAll(".player-card");
-
-        if (!searchInput || !noPlayersMessage) {
-            return;
-        }
+    if (searchInput) {
 
         searchInput.addEventListener("input", function () {
 
-            const searchText = searchInput.value.trim().toLowerCase();
+            const playerCards =
+                document.querySelectorAll(".player-card");
+
+            const searchText =
+                searchInput.value.trim().toLowerCase();
+
             let matchingPlayers = 0;
 
             playerCards.forEach(function (card) {
 
-                const playerInformation = card.textContent.toLowerCase();
+                const playerInformation =
+                    card.textContent.toLowerCase();
 
                 if (playerInformation.includes(searchText)) {
                     card.style.display = "";
@@ -71,9 +82,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             });
 
-            noPlayersMessage.hidden = matchingPlayers !== 0;
+            if (noPlayersMessage) {
+                noPlayersMessage.hidden = matchingPlayers !== 0;
+            }
         });
     }
+
+    // Load public players when the page opens
+    if (playerList) {
+        loadPublicPlayers();
+    }
+
 
     // Get matches from the Express API
     fetch("/api/matches")
@@ -231,6 +250,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             .then(() => {
                                 adminMessage.textContent = "Player updated successfully.";
                                 loadAdminPlayers();
+                                loadPublicPlayers();
                             })
                             .catch(error => {
                                 console.error("Error updating player:", error);
@@ -259,6 +279,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             .then(() => {
                                 adminMessage.textContent = "Player deleted successfully.";
                                 loadAdminPlayers();
+                                loadPublicPlayers();
                             })
                             .catch(error => {
                                 console.error("Error deleting player:", error);
@@ -318,8 +339,8 @@ document.addEventListener("DOMContentLoaded", function () {
                         player.name + " was added successfully.";
 
                     playerForm.reset();
-
                     loadAdminPlayers();
+                    loadPublicPlayers();
                 })
                 .catch(error => {
                     console.error("Error adding player:", error);
