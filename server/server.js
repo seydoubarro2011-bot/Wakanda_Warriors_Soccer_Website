@@ -82,6 +82,57 @@ app.get('/api/players', (req, res) => {
 app.get('/api/matches', (req, res) => {
     res.json(matches);
 });
+// Add a new player
+app.post('/api/players', (req, res) => {
+    const newPlayer = {
+        id: players.length + 1,
+        name: req.body.name,
+        number: req.body.number,
+        position: req.body.position
+    };
+
+    players.push(newPlayer);
+
+    res.status(201).json(newPlayer);
+});
+// Update an existing player
+app.put('/api/players/:id', (req, res) => {
+    const playerId = parseInt(req.params.id);
+
+    const player = players.find(p => p.id === playerId);
+
+    if (!player) {
+        return res.status(404).json({
+            message: 'Player not found'
+        });
+    }
+
+    player.name = req.body.name;
+    player.number = req.body.number;
+    player.position = req.body.position;
+
+    res.json(player);
+});
+
+// Delete a player
+app.delete('/api/players/:id', (req, res) => {
+    const playerId = parseInt(req.params.id);
+
+    const playerIndex = players.findIndex(p => p.id === playerId);
+
+    if (playerIndex === -1) {
+        return res.status(404).json({
+            message: 'Player not found'
+        });
+    }
+
+    const deletedPlayer = players.splice(playerIndex, 1);
+
+    res.json({
+        message: 'Player deleted successfully',
+        player: deletedPlayer[0]
+    });
+});
 
 // Start server
 app.listen(PORT, () => {
