@@ -167,28 +167,126 @@ document.addEventListener("DOMContentLoaded", function () {
        
      
     // Administrator: Add a new player
+    
+    // Administrator login and player management
+    const adminLoginForm = document.getElementById("adminLoginForm");
+    const adminLoginArea = document.getElementById("adminLoginArea");
+    const adminControls = document.getElementById("adminControls");
+    const loginMessage = document.getElementById("loginMessage");
+    const logoutButton = document.getElementById("adminLogoutButton");
+
     const playerForm = document.getElementById("playerForm");
     const adminPlayerList = document.getElementById("adminPlayerList");
     const adminMessage = document.getElementById("adminMessage");
 
-    // Display players in the administrator section
-  
+    // Check administrator login status
+    function checkAdminSession() {
+        fetch("/api/session")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Unable to check login status.");
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.isAdmin) {
+                    adminLoginArea.hidden = true;
+                    adminControls.hidden = false;
+                    loadAdminPlayers();
+                } else {
+                    adminLoginArea.hidden = false;
+                    adminControls.hidden = true;
+                }
+            })
+            .catch(error => {
+                console.error("Session check error:", error);
+                loginMessage.textContent = "Unable to check administrator login.";
+            });
+    }
+
+    // Administrator login
+    if (adminLoginForm) {
+        adminLoginForm.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const username = document.getElementById("adminUsername").value;
+            const password = document.getElementById("adminPassword").value;
+
+            fetch("/api/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "same-origin",
+                body: JSON.stringify({
+                    username: username,
+                    password: password
+                })
+            })
+                .then(async response => {
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.message || "Login failed.");
+                    }
+
+                    return data;
+                })
+                .then(data => {
+                    loginMessage.textContent = data.message;
+                    adminLoginForm.reset();
+
+                    adminLoginArea.hidden = true;
+                    adminControls.hidden = false;
+
+                    loadAdminPlayers();
+                })
+                .catch(error => {
+                    loginMessage.textContent = error.message;
+                });
+        });
+    }
+
+    // Administrator logout
+    if (logoutButton) {
+        logoutButton.addEventListener("click", function() {
+            fetch("/api/logout", {
+                method: "POST",
+                credentials: "same-origin"
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Unable to log out.");
+                    }
+
+                    return response.json();
+                })
+                .then(data => {
+                    adminControls.hidden = true;
+                    adminLoginArea.hidden = false;
+                    adminPlayerList.innerHTML = "";
+                    loginMessage.textContent = data.message;
+                    adminMessage.textContent = "";
+                })
+                .catch(error => {
+                    adminMessage.textContent = error.message;
+                });
+        });
+    }
+
     // Display players in the administrator section
     function loadAdminPlayers() {
-
         fetch("/api/players")
             .then(response => {
                 if (!response.ok) {
-                    throw new Error("Unable to load players");
+                    throw new Error("Unable to load players.");
                 }
                 return response.json();
             })
             .then(players => {
-
                 adminPlayerList.innerHTML = "";
 
                 players.forEach(player => {
-
                     const article = document.createElement("article");
                     const name = document.createElement("h4");
                     const details = document.createElement("p");
@@ -196,7 +294,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     const deleteButton = document.createElement("button");
 
                     name.textContent = player.name;
-
                     details.textContent =
                         "Jersey: " + player.number +
                         " | Position: " + player.position;
@@ -204,19 +301,14 @@ document.addEventListener("DOMContentLoaded", function () {
                     editButton.textContent = "Edit";
                     deleteButton.textContent = "Delete";
 
-                    // Edit player information
-                    editButton.addEventListener("click", function () {
-
+                    editButton.addEventListener("click", function() {
                         const updatedName = prompt("Enter player name:", player.name);
-
                         if (updatedName === null) return;
 
                         const updatedNumber = prompt("Enter jersey number:", player.number);
-
                         if (updatedNumber === null) return;
 
                         const updatedPosition = prompt("Enter player position:", player.position);
-
                         if (updatedPosition === null) return;
 
                         const updatedPlayer = {
@@ -229,8 +321,8 @@ document.addEventListener("DOMContentLoaded", function () {
                             !updatedPlayer.position ||
                             updatedPlayer.number < 1 ||
                             !Number.isInteger(updatedPlayer.number)) {
-
-                            adminMessage.textContent = "Please enter valid player information.";
+                            adminMessage.textContent =
+                                "Please enter valid player information.";
                             return;
                         }
 
@@ -239,28 +331,27 @@ document.addEventListener("DOMContentLoaded", function () {
                             headers: {
                                 "Content-Type": "application/json"
                             },
+                            credentials: "same-origin",
                             body: JSON.stringify(updatedPlayer)
                         })
                             .then(response => {
                                 if (!response.ok) {
-                                    throw new Error("Unable to update player");
+                                    throw new Error("Unable to update player.");
                                 }
                                 return response.json();
                             })
                             .then(() => {
-                                adminMessage.textContent = "Player updated successfully.";
+                                adminMessage.textContent =
+                                    "Player updated successfully.";
                                 loadAdminPlayers();
                                 loadPublicPlayers();
                             })
                             .catch(error => {
-                                console.error("Error updating player:", error);
-                                adminMessage.textContent = "Unable to update player.";
+                                adminMessage.textContent = error.message;
                             });
                     });
 
-                    // Delete player
-                    deleteButton.addEventListener("click", function () {
-
+                    deleteButton.addEventListener("click", function() {
                         const confirmDelete = confirm(
                             "Are you sure you want to delete " + player.name + "?"
                         );
@@ -268,22 +359,23 @@ document.addEventListener("DOMContentLoaded", function () {
                         if (!confirmDelete) return;
 
                         fetch("/api/players/" + player.id, {
-                            method: "DELETE"
+                            method: "DELETE",
+                            credentials: "same-origin"
                         })
                             .then(response => {
                                 if (!response.ok) {
-                                    throw new Error("Unable to delete player");
+                                    throw new Error("Unable to delete player.");
                                 }
                                 return response.json();
                             })
                             .then(() => {
-                                adminMessage.textContent = "Player deleted successfully.";
+                                adminMessage.textContent =
+                                    "Player deleted successfully.";
                                 loadAdminPlayers();
                                 loadPublicPlayers();
                             })
                             .catch(error => {
-                                console.error("Error deleting player:", error);
-                                adminMessage.textContent = "Unable to delete player.";
+                                adminMessage.textContent = error.message;
                             });
                     });
 
@@ -297,27 +389,19 @@ document.addEventListener("DOMContentLoaded", function () {
             })
             .catch(error => {
                 console.error("Error loading administrator players:", error);
-                adminMessage.textContent = "Unable to load players.";
+                adminMessage.textContent = error.message;
             });
     }
 
-
-    // Load players when the page opens
-    if (playerForm && adminPlayerList) {
-        loadAdminPlayers();
-    }
-
-    // Add a player when the form is submitted
+    // Add a player when the administrator submits the form
     if (playerForm) {
-
-        playerForm.addEventListener("submit", function (event) {
-
+        playerForm.addEventListener("submit", function(event) {
             event.preventDefault();
 
             const newPlayer = {
-                name: document.getElementById("playerName").value,
+                name: document.getElementById("playerName").value.trim(),
                 number: Number(document.getElementById("playerNumber").value),
-                position: document.getElementById("playerPosition").value
+                position: document.getElementById("playerPosition").value.trim()
             };
 
             fetch("/api/players", {
@@ -325,16 +409,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 headers: {
                     "Content-Type": "application/json"
                 },
+                credentials: "same-origin",
                 body: JSON.stringify(newPlayer)
             })
                 .then(response => {
                     if (!response.ok) {
-                        throw new Error("Unable to add player");
+                        throw new Error("Unable to add player.");
                     }
                     return response.json();
                 })
                 .then(player => {
-
                     adminMessage.textContent =
                         player.name + " was added successfully.";
 
@@ -343,11 +427,14 @@ document.addEventListener("DOMContentLoaded", function () {
                     loadPublicPlayers();
                 })
                 .catch(error => {
-                    console.error("Error adding player:", error);
-                    adminMessage.textContent =
-                        "Unable to add player. Please try again.";
+                    adminMessage.textContent = error.message;
                 });
         });
+    }
+
+    // Check login status when the page opens
+    if (adminLoginForm) {
+        checkAdminSession();
     }
 
 });

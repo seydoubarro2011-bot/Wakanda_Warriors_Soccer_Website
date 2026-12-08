@@ -108,27 +108,63 @@
     <h2>Administrator - Manage Players</h2>
 
     <p>
-        Use this section to add new players and manage
-        existing team members.
+        This section is for authorized administrators
+        to manage team members.
     </p>
 
-    <form id="playerForm">
-        <label for="playerName">Player Name:</label>
-        <input type="text" id="playerName" required>
+    <!-- Administrator Login -->
+    <div id="adminLoginArea">
+        <h3>Administrator Login</h3>
 
-        <label for="playerNumber">Jersey Number:</label>
-        <input type="number" id="playerNumber" required>
+        <form id="adminLoginForm">
+            <label for="adminUsername">Username:</label>
+            <input
+                type="text"
+                id="adminUsername"
+                autocomplete="username"
+                required
+            >
 
-        <label for="playerPosition">Position:</label>
-        <input type="text" id="playerPosition" required>
+            <label for="adminPassword">Password:</label>
+            <input
+                type="password"
+                id="adminPassword"
+                autocomplete="current-password"
+                required
+            >
 
-        <button type="submit">Add Player</button>
-    </form>
+            <button type="submit">Login</button>
+        </form>
 
-    <h3>Manage Existing Players</h3>
-    <div id="adminPlayerList"></div>
+        <p id="loginMessage"></p>
+    </div>
 
-    <p id="adminMessage"></p>
+    <!-- Protected Administrator Controls -->
+    <div id="adminControls" hidden>
+        <h3>Manage Team Players</h3>
+
+        <button type="button" id="adminLogoutButton">
+            Logout
+        </button>
+
+        <form id="playerForm">
+            <label for="playerName">Player Name:</label>
+            <input type="text" id="playerName" required>
+
+            <label for="playerNumber">Jersey Number:</label>
+            <input type="number" id="playerNumber" required>
+
+            <label for="playerPosition">Position:</label>
+            <input type="text" id="playerPosition" required>
+
+            <button type="submit">Add Player</button>
+        </form>
+
+        <h3>Manage Existing Players</h3>
+        <div id="adminPlayerList"></div>
+
+        <p id="adminMessage"></p>
+    </div>
 </section>
 
     </main>
