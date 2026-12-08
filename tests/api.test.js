@@ -21,6 +21,14 @@ test('Wakanda Warriors API tests', async (t) => {
         assert.ok(Array.isArray(response.body));
         assert.ok(response.body.length > 0);
     });
+   
+       await t.test('Public users can view the match schedule', async () => {
+        const response = await request(app)
+            .get('/api/matches')
+            .expect(200);
+
+        assert.ok(Array.isArray(response.body));
+    });
 
     await t.test('Users who are not logged in cannot add players', async () => {
         await request(app)

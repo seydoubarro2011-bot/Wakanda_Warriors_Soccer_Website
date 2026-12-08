@@ -184,11 +184,10 @@ app.get('/api/players', (req, res) => {
     res.json(players);
 });
 
-// Get all matches
-app.get('/api/matches', requireAdmin, (req, res) => {
+// Get all matches (public access)
+app.get('/api/matches', (req, res) => {
     res.json(matches);
 });
-
 
 // Validate player information before saving
 function validatePlayerData(data) {
