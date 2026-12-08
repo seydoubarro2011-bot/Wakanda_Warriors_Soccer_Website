@@ -1,12 +1,118 @@
+require('dotenv').config();
+
 const express = require('express');
 const path = require('path');
+const session = require('express-session');
+const bcrypt = require('bcryptjs');
 
 const app = express();
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
+if (!process.env.SESSION_SECRET ||
+    !process.env.ADMIN_USERNAME ||
+    !process.env.ADMIN_PASSWORD_HASH) {
+    throw new Error('Missing required environment settings.');
+}
 // Middleware
 app.use(express.json());
+
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 30 * 60 * 1000
+    }
+}));
+
+// Check whether the user is an authenticated administrator
+function requireAdmin(req, res, next) {
+    if (!req.session || !req.session.isAdmin) {
+        return res.status(401).json({
+            message: 'Administrator login required.'
+        });
+    }
+
+    next();
+}
+
+// Administrator login
+app.post('/api/login', async (req, res) => {
+    const { username, password } = req.body;
+
+    if (typeof username !== 'string' ||
+        typeof password !== 'string' ||
+        !username.trim() ||
+        !password) {
+        return res.status(400).json({
+            message: 'Username and password are required.'
+        });
+    }
+
+    const usernameIsValid =
+        username === process.env.ADMIN_USERNAME;
+
+    const passwordIsValid =
+        await bcrypt.compare(
+            password,
+            process.env.ADMIN_PASSWORD_HASH
+        );
+
+    if (!usernameIsValid || !passwordIsValid) {
+        return res.status(401).json({
+            message: 'Invalid username or password.'
+        });
+    }
+
+    req.session.regenerate((error) => {
+        if (error) {
+            return res.status(500).json({
+                message: 'Unable to create login session.'
+            });
+        }
+
+        req.session.isAdmin = true;
+
+        req.session.save((error) => {
+            if (error) {
+                return res.status(500).json({
+                    message: 'Unable to save login session.'
+                });
+            }
+
+            res.json({
+                message: 'Administrator login successful.'
+            });
+        });
+    });
+});
+
+// Check administrator login status
+app.get('/api/session', (req, res) => {
+    res.json({
+        isAdmin: Boolean(req.session && req.session.isAdmin)
+    });
+});
+
+// Administrator logout
+app.post('/api/logout', (req, res) => {
+    req.session.destroy((error) => {
+        if (error) {
+            return res.status(500).json({
+                message: 'Unable to log out.'
+            });
+        }
+
+        res.clearCookie('connect.sid');
+        res.json({
+            message: 'Administrator logged out successfully.'
+        });
+    });
+});
 
 // Serve the existing website
 app.use(express.static(path.join(__dirname, '..')));
@@ -79,11 +185,11 @@ app.get('/api/players', (req, res) => {
 });
 
 // Get all matches
-app.get('/api/matches', (req, res) => {
+app.get('/api/matches', requireAdmin, (req, res) => {
     res.json(matches);
 });
 // Add a new player
-app.post('/api/players', (req, res) => {
+app.post('/api/players', requireAdmin, (req, res) => {
     const newPlayer = {
         id: players.length + 1,
         name: req.body.name,
@@ -96,7 +202,7 @@ app.post('/api/players', (req, res) => {
     res.status(201).json(newPlayer);
 });
 // Update an existing player
-app.put('/api/players/:id', (req, res) => {
+app.put('/api/players/:id', requireAdmin, (req, res) => {
     const playerId = parseInt(req.params.id);
 
     const player = players.find(p => p.id === playerId);
@@ -115,7 +221,7 @@ app.put('/api/players/:id', (req, res) => {
 });
 
 // Delete a player
-app.delete('/api/players/:id', (req, res) => {
+app.delete('/api/players/:id', requireAdmin, (req, res) => {
     const playerId = parseInt(req.params.id);
 
     const playerIndex = players.findIndex(p => p.id === playerId);
