@@ -161,9 +161,43 @@
         </form>
 
         <h3>Manage Existing Players</h3>
-        <div id="adminPlayerList"></div>
+<div id="adminPlayerList"></div>
 
-        <p id="adminMessage"></p>
+<hr>
+
+<h3>Manage Matches</h3>
+
+<form id="matchForm">
+    <label for="matchOpponent">Opponent:</label>
+    <input type="text" id="matchOpponent" required>
+
+    <label for="matchDate">Match Date:</label>
+    <input type="date" id="matchDate" required>
+
+    <label for="matchLocation">Location:</label>
+    <input type="text" id="matchLocation" required>
+
+    <label for="matchStatus">Match Status:</label>
+    <select id="matchStatus" required>
+        <option value="Upcoming">Upcoming</option>
+        <option value="Completed">Completed</option>
+    </select>
+
+    <label for="warriorsScore">Wakanda Warriors Score:</label>
+    <input type="number" id="warriorsScore" min="0">
+
+    <label for="opponentScore">Opponent Score:</label>
+    <input type="number" id="opponentScore" min="0">
+
+    <button type="submit">Save Match</button>
+</form>
+
+<h3>Manage Existing Matches</h3>
+<div id="adminMatchList"></div>
+
+<p id="adminMatchMessage"></p>
+
+<p id="adminMessage"></p>
     </div>
 </section>
 

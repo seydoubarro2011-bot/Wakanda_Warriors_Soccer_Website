@@ -55,6 +55,67 @@ document.addEventListener("DOMContentLoaded", function () {
                     "Unable to load players. Please try again later.";
             });
     }
+ 
+    // Load and display public match schedule and results
+function loadPublicMatches() {
+    fetch("/api/matches")
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Unable to retrieve matches.");
+            }
+            return response.json();
+        })
+        .then(matches => {
+            const scheduleSection = document.getElementById("schedule");
+            const resultsSection = document.getElementById("results");
+
+            // Clear existing match information
+            scheduleSection.querySelectorAll("article").forEach(article => article.remove());
+            resultsSection.querySelectorAll("article").forEach(article => article.remove());
+
+            // Display upcoming matches
+            matches
+                .filter(match => match.status === "Upcoming")
+                .forEach(match => {
+                    const article = document.createElement("article");
+                    const title = document.createElement("h3");
+                    const date = document.createElement("p");
+                    const location = document.createElement("p");
+
+                    title.textContent = "Wakanda Warriors vs. " + match.opponent;
+                    date.textContent = "Date: " + (match.date || "To be announced");
+                    location.textContent = "Location: " + (match.location || "To be announced");
+
+                    article.appendChild(title);
+                    article.appendChild(date);
+                    article.appendChild(location);
+                    scheduleSection.appendChild(article);
+                });
+
+            // Display completed match results
+            matches
+                .filter(match => match.status === "Completed")
+                .forEach(match => {
+                    const article = document.createElement("article");
+                    const title = document.createElement("h3");
+                    const score = document.createElement("p");
+                    const result = document.createElement("p");
+
+                    title.textContent = "Wakanda Warriors vs. " + match.opponent;
+                    score.textContent =
+                        "Score: " + match.warriorsScore + " - " + match.opponentScore;
+                    result.textContent = "Result: " + (match.result || "Completed");
+
+                    article.appendChild(title);
+                    article.appendChild(score);
+                    article.appendChild(result);
+                    resultsSection.appendChild(article);
+                });
+        })
+        .catch(error => {
+            console.error("Error loading public matches:", error);
+        });
+}
 
     // Search players by name or position
     if (searchInput) {
@@ -94,77 +155,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // Get matches from the Express API
-    fetch("/api/matches")
-        .then(response => {
-            if (!response.ok) {
-                throw new Error("Unable to retrieve matches");
-            }
-            return response.json();
-        })
-        .then(matches => {
-
-            const scheduleSection = document.getElementById("schedule");
-
-            // Remove existing sample games
-            const existingMatches = scheduleSection.querySelectorAll("article");
-            existingMatches.forEach(match => match.remove());
-
-            // Display matches from the API
-            matches
-                .filter(match => match.status === "Upcoming")
-                .forEach(match => {
-
-                    const article = document.createElement("article");
-
-                    article.innerHTML = `
-                        <h3>Wakanda Warriors Vs. ${match.opponent}</h3>
-                        <p>Date: ${match.date}</p>
-                        <p>Location: ${match.location}</p>
-                    `;
-
-                    scheduleSection.appendChild(article);
-                });
-        })
-        .catch(error => {
-            console.error("Error loading matches:", error);
-        });
-    // Display completed match results
-    fetch("/api/matches")
-        .then(response => {
-            if (!response.ok) {
-                throw new Error("Unable to retrieve match results");
-            }
-            return response.json();
-        })
-        .then(matches => {
-
-            const resultsSection = document.getElementById("results");
-
-            // Remove existing sample results
-            const existingResults = resultsSection.querySelectorAll("article");
-            existingResults.forEach(result => result.remove());
-
-            // Display completed matches
-            matches
-                .filter(match => match.result)
-                .forEach(match => {
-
-                    const article = document.createElement("article");
-
-                    article.innerHTML = `
-                        <h3>Wakanda Warriors Vs. ${match.opponent}</h3>
-                        <p>Score: ${match.score}</p>
-                        <p>Result: ${match.result}</p>
-                    `;
-
-                    resultsSection.appendChild(article);
-                });
-        })
-        .catch(error => {
-            console.error("Error loading match results:", error);
-        });
-       
+   // Load public match schedule and results
+      loadPublicMatches();  
      
     // Administrator: Add a new player
     
@@ -178,6 +170,18 @@ document.addEventListener("DOMContentLoaded", function () {
     const playerForm = document.getElementById("playerForm");
     const adminPlayerList = document.getElementById("adminPlayerList");
     const adminMessage = document.getElementById("adminMessage");
+
+// Administrator: Match management
+const matchForm = document.getElementById("matchForm");
+const adminMatchList = document.getElementById("adminMatchList");
+const adminMatchMessage = document.getElementById("adminMatchMessage");
+
+const matchOpponent = document.getElementById("matchOpponent");
+const matchDate = document.getElementById("matchDate");
+const matchLocation = document.getElementById("matchLocation");
+const matchStatus = document.getElementById("matchStatus");
+const warriorsScore = document.getElementById("warriorsScore");
+const opponentScore = document.getElementById("opponentScore");
 
     // Check administrator login status
     function checkAdminSession() {
@@ -193,6 +197,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     adminLoginArea.hidden = true;
                     adminControls.hidden = false;
                     loadAdminPlayers();
+                    loadAdminMatches();
                 } else {
                     adminLoginArea.hidden = false;
                     adminControls.hidden = true;
@@ -240,6 +245,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     adminControls.hidden = false;
 
                     loadAdminPlayers();
+                    loadAdminMatches();
                 })
                 .catch(error => {
                     loginMessage.textContent = error.message;
@@ -392,7 +398,165 @@ document.addEventListener("DOMContentLoaded", function () {
                 adminMessage.textContent = error.message;
             });
     }
+    
+    // Display matches in the administrator section
+function loadAdminMatches() {
+    fetch("/api/matches")
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Unable to load matches.");
+            }
+            return response.json();
+        })
+        .then(matches => {
+            adminMatchList.innerHTML = "";
 
+            matches.forEach(match => {
+                const article = document.createElement("article");
+                const title = document.createElement("h4");
+                const details = document.createElement("p");
+                const editButton = document.createElement("button");
+                const deleteButton = document.createElement("button");
+
+                title.textContent = "Wakanda Warriors vs. " + match.opponent;
+
+                details.textContent =
+                    "Date: " + (match.date || "Not announced") +
+                    " | Location: " + (match.location || "Not announced") +
+                    " | Status: " + match.status +
+                    (match.status === "Completed"
+                        ? " | Score: " + match.warriorsScore +
+                          " - " + match.opponentScore
+                        : "");
+
+                editButton.type = "button";
+                editButton.textContent = "Edit";
+
+                deleteButton.type = "button";
+                deleteButton.textContent = "Delete";
+
+                editButton.addEventListener("click", function() {
+                    matchOpponent.value = match.opponent;
+                    matchDate.value = match.date || "";
+                    matchLocation.value = match.location || "";
+                    matchStatus.value = match.status;
+
+                    warriorsScore.value =
+                        match.warriorsScore ?? "";
+
+                    opponentScore.value =
+                        match.opponentScore ?? "";
+
+                    matchForm.dataset.matchId = match.id;
+                    adminMatchMessage.textContent =
+                        "Editing match. Update the information and select Save Match.";
+                });
+
+                deleteButton.addEventListener("click", function() {
+                    if (!confirm("Are you sure you want to delete this match?")) {
+                        return;
+                    }
+
+                    fetch("/api/matches/" + match.id, {
+                        method: "DELETE",
+                        credentials: "same-origin"
+                    })
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error("Unable to delete match.");
+                            }
+                            return response.json();
+                        })
+                        .then(() => {
+                            adminMatchMessage.textContent =
+                                "Match deleted successfully.";
+                            loadAdminMatches();
+                            loadPublicMatches();
+                        })
+                        .catch(error => {
+                            adminMatchMessage.textContent = error.message;
+                        });
+                });
+
+                article.appendChild(title);
+                article.appendChild(details);
+                article.appendChild(editButton);
+                article.appendChild(deleteButton);
+
+                adminMatchList.appendChild(article);
+            });
+        })
+        .catch(error => {
+            console.error("Error loading administrator matches:", error);
+            adminMatchMessage.textContent = error.message;
+        });
+}
+    // Add or update a match when the administrator submits the form
+if (matchForm) {
+    matchForm.addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const matchId = matchForm.dataset.matchId;
+
+        const matchData = {
+            opponent: matchOpponent.value.trim(),
+            date: matchDate.value,
+            location: matchLocation.value.trim(),
+            status: matchStatus.value,
+            warriorsScore: matchStatus.value === "Completed"
+                ? Number(warriorsScore.value)
+                : null,
+            opponentScore: matchStatus.value === "Completed"
+                ? Number(opponentScore.value)
+                : null
+        };
+
+        if (matchData.status === "Completed" &&
+            (warriorsScore.value === "" || opponentScore.value === "")) {
+            adminMatchMessage.textContent =
+                "Enter both scores for a completed match.";
+            return;
+        }
+
+        const url = matchId
+            ? "/api/matches/" + matchId
+            : "/api/matches";
+
+        const method = matchId ? "PUT" : "POST";
+
+        fetch(url, {
+            method: method,
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "same-origin",
+            body: JSON.stringify(matchData)
+        })
+            .then(async response => {
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || "Unable to save match.");
+                }
+
+                return data;
+            })
+            .then(() => {
+                adminMatchMessage.textContent = matchId
+                    ? "Match updated successfully."
+                    : "Match added successfully.";
+
+                matchForm.reset();
+                delete matchForm.dataset.matchId;
+
+                loadAdminMatches();
+                loadPublicMatches();
+            })
+            .catch(error => {
+                adminMatchMessage.textContent = error.message;
+            });
+    });
+}
     // Add a player when the administrator submits the form
     if (playerForm) {
         playerForm.addEventListener("submit", function(event) {
