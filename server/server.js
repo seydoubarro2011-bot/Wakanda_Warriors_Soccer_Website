@@ -188,22 +188,81 @@ app.get('/api/players', (req, res) => {
 app.get('/api/matches', requireAdmin, (req, res) => {
     res.json(matches);
 });
-// Add a new player
+
+
+// Validate player information before saving
+function validatePlayerData(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return { error: 'Invalid player information.' };
+    }
+
+    const name = typeof data.name === 'string' ? data.name.trim() : '';
+    const position = typeof data.position === 'string'
+        ? data.position.trim()
+        : '';
+    const number = data.number;
+
+    if (!name || name.length > 60) {
+        return { error: 'Player name is required and must be 60 characters or fewer.' };
+    }
+
+    if (!Number.isInteger(number) || number < 1 || number > 99) {
+        return { error: 'Jersey number must be a whole number from 1 to 99.' };
+    }
+
+    if (!position || position.length > 30) {
+        return { error: 'Player position is required and must be 30 characters or fewer.' };
+    }
+
+    return {
+        player: {
+            name,
+            number,
+            position
+        }
+    };
+}
+
+
+
+ // Add a new player
 app.post('/api/players', requireAdmin, (req, res) => {
+    const validation = validatePlayerData(req.body);
+
+    if (validation.error) {
+        return res.status(400).json({
+            message: validation.error
+        });
+    }
+
     const newPlayer = {
         id: players.length + 1,
-        name: req.body.name,
-        number: req.body.number,
-        position: req.body.position
+        ...validation.player
     };
 
     players.push(newPlayer);
 
     res.status(201).json(newPlayer);
 });
+
+
 // Update an existing player
 app.put('/api/players/:id', requireAdmin, (req, res) => {
-    const playerId = parseInt(req.params.id);
+    const playerId = Number(req.params.id);
+
+    if (!Number.isInteger(playerId) || playerId < 1) {
+        return res.status(400).json({
+            message: 'Invalid player ID.'
+        });
+    }
+
+    const validation = validatePlayerData(req.body);
+
+    if (validation.error) {
+        return res.status(400).json({
+            message: validation.error
+        });
+    }
 
     const player = players.find(p => p.id === playerId);
 
@@ -213,16 +272,23 @@ app.put('/api/players/:id', requireAdmin, (req, res) => {
         });
     }
 
-    player.name = req.body.name;
-    player.number = req.body.number;
-    player.position = req.body.position;
+    player.name = validation.player.name;
+    player.number = validation.player.number;
+    player.position = validation.player.position;
 
     res.json(player);
 });
 
+
 // Delete a player
 app.delete('/api/players/:id', requireAdmin, (req, res) => {
-    const playerId = parseInt(req.params.id);
+    const playerId = Number(req.params.id);
+
+    if (!Number.isInteger(playerId) || playerId < 1) {
+        return res.status(400).json({
+            message: 'Invalid player ID.'
+        });
+    }
 
     const playerIndex = players.findIndex(p => p.id === playerId);
 
