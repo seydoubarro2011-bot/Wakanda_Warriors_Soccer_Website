@@ -306,7 +306,12 @@ app.delete('/api/players/:id', requireAdmin, (req, res) => {
     });
 });
 
-// Start server
-app.listen(PORT, () => {
-    console.log(`Wakanda Warriors server is running on port ${PORT}`);
-});
+// Start server only when this file is run directly
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Wakanda Warriors server is running on port ${PORT}`);
+    });
+}
+
+// Export the app for automated testing
+module.exports = app;
