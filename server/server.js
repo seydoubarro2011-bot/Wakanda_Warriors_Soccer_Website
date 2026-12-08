@@ -7,6 +7,10 @@ const bcrypt = require('bcryptjs');
 
 const app = express();
 
+if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+}
+
 const PORT = process.env.PORT || 3000;
 
 if (!process.env.SESSION_SECRET ||
