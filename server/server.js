@@ -149,36 +149,45 @@ const players = [
         position: 'Goalkeeper'
     }
 ];
-// Sample matches
+// Sample matches and results
 const matches = [
     {
         id: 1,
         opponent: 'Team A',
         date: '2026-11-15',
         location: 'Crosskey Village Park',
-        status: 'Upcoming'
+        status: 'Upcoming',
+        warriorsScore: null,
+        opponentScore: null
     },
     {
         id: 2,
         opponent: 'Team B',
         date: '2026-11-22',
         location: 'Crosskey Village Park',
-        status: 'Upcoming'
+        status: 'Upcoming',
+        warriorsScore: null,
+        opponentScore: null
     },
     {
         id: 3,
         opponent: 'Team C',
-        score: '3-1',
-        result: 'Win'
+        date: null,
+        location: null,
+        status: 'Completed',
+        warriorsScore: 3,
+        opponentScore: 1
     },
     {
         id: 4,
         opponent: 'Team D',
-        score: '2-2',
-        result: 'Draw'
+        date: null,
+        location: null,
+        status: 'Completed',
+        warriorsScore: 2,
+        opponentScore: 2
     }
 ];
-
 // Get all players
 app.get('/api/players', (req, res) => {
     res.json(players);
@@ -222,8 +231,166 @@ function validatePlayerData(data) {
     };
 }
 
+// Validate match information before saving
+function validateMatchData(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return { error: 'Invalid match information.' };
+    }
 
+    const opponent = typeof data.opponent === 'string'
+        ? data.opponent.trim()
+        : '';
 
+    const date = data.date;
+    const location = typeof data.location === 'string'
+        ? data.location.trim()
+        : '';
+
+    const status = data.status;
+
+    if (!opponent || opponent.length > 60) {
+        return { error: 'Opponent name is required and must be 60 characters or fewer.' };
+    }
+
+    if (!['Upcoming', 'Completed'].includes(status)) {
+        return { error: 'Match status must be Upcoming or Completed.' };
+    }
+
+    if (typeof date !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        Number.isNaN(Date.parse(`${date}T00:00:00`)) ||
+        new Date(`${date}T00:00:00`).toISOString().slice(0, 10) !== date) {
+        return { error: 'A valid match date is required.' };
+    }
+
+    if (!location || location.length > 100) {
+        return { error: 'Match location is required and must be 100 characters or fewer.' };
+    }
+
+    let warriorsScore = null;
+    let opponentScore = null;
+
+    if (status === 'Completed') {
+        warriorsScore = data.warriorsScore;
+        opponentScore = data.opponentScore;
+
+        if (!Number.isInteger(warriorsScore) || warriorsScore < 0 ||
+            !Number.isInteger(opponentScore) || opponentScore < 0) {
+            return { error: 'Completed matches require valid non-negative scores.' };
+        }
+    }
+
+    return {
+        match: {
+            opponent,
+            date,
+            location,
+            status,
+            warriorsScore,
+            opponentScore
+        }
+    };
+}
+
+// Add a new match or completed result
+app.post('/api/matches', requireAdmin, (req, res) => {
+    const validation = validateMatchData(req.body);
+
+    if (validation.error) {
+        return res.status(400).json({
+            message: validation.error
+        });
+    }
+
+    const newMatch = {
+        id: matches.length > 0
+            ? Math.max(...matches.map(match => match.id)) + 1
+            : 1,
+        ...validation.match
+    };
+
+    if (newMatch.status === 'Completed') {
+        if (newMatch.warriorsScore > newMatch.opponentScore) {
+            newMatch.result = 'Win';
+        } else if (newMatch.warriorsScore < newMatch.opponentScore) {
+            newMatch.result = 'Loss';
+        } else {
+            newMatch.result = 'Draw';
+        }
+    }
+
+    matches.push(newMatch);
+
+    res.status(201).json(newMatch);
+});
+// Update an existing match or result
+app.put('/api/matches/:id', requireAdmin, (req, res) => {
+    const matchId = Number(req.params.id);
+
+    if (!Number.isInteger(matchId) || matchId < 1) {
+        return res.status(400).json({
+            message: 'Invalid match ID.'
+        });
+    }
+
+    const validation = validateMatchData(req.body);
+
+    if (validation.error) {
+        return res.status(400).json({
+            message: validation.error
+        });
+    }
+
+    const match = matches.find(m => m.id === matchId);
+
+    if (!match) {
+        return res.status(404).json({
+            message: 'Match not found.'
+        });
+    }
+
+    Object.assign(match, validation.match);
+
+    if (match.status === 'Completed') {
+        if (match.warriorsScore > match.opponentScore) {
+            match.result = 'Win';
+        } else if (match.warriorsScore < match.opponentScore) {
+            match.result = 'Loss';
+        } else {
+            match.result = 'Draw';
+        }
+    } else {
+        delete match.result;
+    }
+
+    res.json(match);
+});
+
+// Delete a match or result
+app.delete('/api/matches/:id', requireAdmin, (req, res) => {
+    const matchId = Number(req.params.id);
+
+    if (!Number.isInteger(matchId) || matchId < 1) {
+        return res.status(400).json({
+            message: 'Invalid match ID.'
+        });
+    }
+
+    const matchIndex = matches.findIndex(m => m.id === matchId);
+
+    if (matchIndex === -1) {
+        return res.status(404).json({
+            message: 'Match not found.'
+        });
+    }
+
+    const deletedMatch = matches.splice(matchIndex, 1);
+
+    res.json({
+        message: 'Match deleted successfully.',
+        match: deletedMatch[0]
+    });
+});
  // Add a new player
 app.post('/api/players', requireAdmin, (req, res) => {
     const validation = validatePlayerData(req.body);

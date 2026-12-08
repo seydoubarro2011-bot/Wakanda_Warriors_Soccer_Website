@@ -40,6 +40,18 @@ test('Wakanda Warriors API tests', async (t) => {
             })
             .expect(401);
     });
+     
+       await t.test('Users who are not logged in cannot add matches', async () => {
+        await request(app)
+            .post('/api/matches')
+            .send({
+                opponent: 'Unauthorized Match',
+                date: '2026-12-15',
+                location: 'Crosskey Village Park',
+                status: 'Upcoming'
+            })
+            .expect(401);
+    });
 
     const admin = request.agent(app);
 
@@ -80,6 +92,56 @@ test('Wakanda Warriors API tests', async (t) => {
 
         await admin
             .delete(`/api/players/${createResponse.body.id}`)
+            .expect(200);
+    });
+       await t.test('Administrator can add a completed match and calculate the result', async () => {
+        const response = await admin
+            .post('/api/matches')
+            .send({
+                opponent: 'Test United',
+                date: '2026-12-15',
+                location: 'Crosskey Village Park',
+                status: 'Completed',
+                warriorsScore: 3,
+                opponentScore: 1
+            })
+            .expect(201);
+
+        assert.equal(response.body.opponent, 'Test United');
+        assert.equal(response.body.result, 'Win');
+        assert.equal(response.body.warriorsScore, 3);
+        assert.equal(response.body.opponentScore, 1);
+    });
+    
+       await t.test('Administrator can update and delete a match', async () => {
+        const createResponse = await admin
+            .post('/api/matches')
+            .send({
+                opponent: 'Update Test FC',
+                date: '2026-12-20',
+                location: 'Crosskey Village Park',
+                status: 'Upcoming'
+            })
+            .expect(201);
+
+        const matchId = createResponse.body.id;
+
+        const updateResponse = await admin
+            .put(`/api/matches/${matchId}`)
+            .send({
+                opponent: 'Update Test FC',
+                date: '2026-12-20',
+                location: 'Crosskey Village Park',
+                status: 'Completed',
+                warriorsScore: 2,
+                opponentScore: 2
+            })
+            .expect(200);
+
+        assert.equal(updateResponse.body.result, 'Draw');
+
+        await admin
+            .delete(`/api/matches/${matchId}`)
             .expect(200);
     });
 });
