@@ -1,0 +1,11 @@
+services:
+  wakanda-warriors:
+    build: .
+    container_name: wakanda-warriors
+    ports:
+      - "3001:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: development
+    restart: unless-stopped
